@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10172a">
+<link rel="manifest" href="/static/manifest.json">
+<title>AR BOSS AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141d32;--line:#293650;--blue:#477bff;--txt:#f3f6ff;--muted:#aab6ce}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#182b50,var(--bg) 48%);color:var(--txt);font:16px system-ui,-apple-system,sans-serif;min-height:100vh}
+.wrap{max-width:760px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:16px;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:12px;padding:12px 4px 18px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#3986ff,#8b5cf6);display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 8px 30px #477bff55}
+h1{font-size:20px;margin:0}small,.sub{color:var(--muted)}.sub{font-size:12px;margin-top:3px}
+.tools{display:flex;gap:8px;margin-left:auto}.tool,button{border:1px solid var(--line);background:#1b2944;color:var(--txt);border-radius:12px;padding:10px 12px;font-weight:600}
+#chat{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px 0 18px}
+.bubble{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#2859c7;border-bottom-right-radius:5px}
+.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.welcome{background:linear-gradient(145deg,#192d50,#141d32);border:1px solid var(--line);padding:18px;border-radius:18px;margin:8px 0}
+.welcome h2{margin:0 0 7px;font-size:18px}.welcome p{margin:0;color:var(--muted);line-height:1.5}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.quick button{font-size:13px}
+.composer{position:sticky;bottom:0;background:#0b1020ee;padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid #26334b}
+.pinrow{display:flex;gap:8px;margin-bottom:8px}input,textarea{width:100%;background:#111b30;border:1px solid var(--line);color:var(--txt);border-radius:13px;padding:13px;font:inherit;outline:none}
+.pinrow input{max-width:150px;font-size:13px} .entry{display:flex;gap:8px;align-items:end}textarea{resize:none;min-height:50px;max-height:130px}
+#send{background:var(--blue);border:0;padding:14px 18px;min-width:76px}button:disabled{opacity:.5}
+.foot{text-align:center;color:#71809b;font-size:11px;padding:8px}
+@media(min-width:650px){.wrap{padding:24px}.bubble{max-width:78%}}
+</style>
+</head>
+<body><main class="wrap">
+<header><div class="logo">AR</div><div><h1>AR BOSS AI</h1><div class="sub">आपका Personal Hindi AI Assistant</div></div><div class="tools"><button id="mem">Memory</button></div></header>
+<section id="chat">
+<div class="welcome"><h2>नमस्ते AR! 👋</h2><p>मैं AR BOSS AI हूँ। बताइए, आज मैं आपकी क्या मदद करूँ?</p>
+<div class="quick"><button onclick="quick('AR BOSS, अपना परिचय दो')">परिचय</button><button onclick="quick('याद रखो: मुझे हिंदी में जवाब पसंद हैं')">Memory सेव</button><button onclick="quick('मेरी यादें')">मेरी Memory</button></div></div>
+</section>
+<section class="composer">
+<div class="pinrow"><input id="pin" type="password" placeholder="Owner PIN (अगर सेट किया हो)" autocomplete="off"></div>
+<div class="entry"><textarea id="msg" rows="1" placeholder="AR BOSS, अपना संदेश लिखें..."></textarea><button id="send">भेजें</button></div>
+</section>
+<div class="foot">आपकी Memory और चैट आपके configured server पर सेव होती है। Secrets कभी चैट में न लिखें।</div>
+</main>
+<script>
+const chat=document.getElementById('chat'), msg=document.getElementById('msg'), send=document.getElementById('send');
+function bubble(text,who){const d=document.createElement('div');d.className='bubble '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function quick(t){msg.value=t;sendMessage()}
+async function sendMessage(){const text=msg.value.trim();if(!text)return; bubble(text,'user');msg.value='';send.disabled=true;const wait=bubble('AR, जवाब तैयार कर रहा हूँ…','bot');
+try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,pin:document.getElementById('pin').value})});const data=await r.json();wait.textContent=data.reply||data.error||'जवाब नहीं मिला।'}catch(e){wait.textContent='Server से कनेक्शन नहीं हुआ। इंटरनेट और Cloud सेटिंग जाँचें।'}finally{send.disabled=false;msg.focus();chat.scrollTop=chat.scrollHeight}}
+send.addEventListener('click',sendMessage);
+msg.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});
+document.getElementById('mem').onclick=async()=>{try{const r=await fetch('/api/memories',{headers:{'X-Owner-Pin':document.getElementById('pin').value}});const d=await r.json();bubble(r.ok?(d.memories.length?('आपकी Memory:\\n'+d.memories.map(x=>'• '+x).join('\\n')):'अभी कोई Memory सेव नहीं है।'):(d.error||'Memory नहीं खुली।'),'bot')}catch(e){bubble('Memory server उपलब्ध नहीं है।','bot')}};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/static/sw.js').catch(()=>{});}
+</script></body></html>
